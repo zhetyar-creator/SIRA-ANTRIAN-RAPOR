@@ -256,10 +256,11 @@ async function toggleTeacher(userId, active) {
 }
 
 $("refreshTeachers").onclick = refreshTeachers;
-// Tombol untuk membuka layar monitor
+// Tombol untuk membuka layar monitor sesuai kelas
 $("openMonitorBtn").onclick = () => {
   window.open(
-    location.origin + location.pathname + "?monitor=1",
+    location.origin + location.pathname +
+    "?monitor=" + encodeURIComponent(profile.class_id),
     "_blank"
   );
 };
