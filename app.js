@@ -4,7 +4,6 @@ const SUPABASE_ANON_KEY = "sb_publishable_6h7awz3BZoZkEXjMDHXUZg_Doby5Z9p";
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.startsWith("ISI_");
 const $ = id => document.getElementById(id);
 let db=null, session=null, profile=null, classes=[], queue=[], current=null, channel=null;
-
 if(!configured){$("configWarning").classList.remove("hidden");}
 else { db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); init(); }
 
@@ -126,8 +125,13 @@ async function manageTeacherAccounts(action, extra = {}) {
   );
 
   if (error) {
-    throw new Error(error.message || "Gagal menghubungi server.");
-  }
+  let detail = error.message || "Gagal menghubungi server.";
+  try {
+    const responseBody = await error.context?.json();
+    if (responseBody?.error) detail = responseBody.error;
+  } catch {}
+  throw new Error(detail);
+}
 
   if (result?.error) {
     throw new Error(result.error);
