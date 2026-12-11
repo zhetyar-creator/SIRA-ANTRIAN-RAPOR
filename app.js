@@ -108,3 +108,138 @@ $("downloadCsv").onclick=()=>{
 $("refreshAdmin").onclick=refreshAdmin;
 async function logout(){if(channel)db.removeChannel(channel);await db.auth.signOut();profile=null;show("registerView");$("loginView").classList.remove("hidden");}
 $("logoutBtn").onclick=logout;$("adminLogout").onclick=logout;
+// ===== KELOLA AKUN WALI KELAS =====
+
+async function manageTeacherAccounts(action, extra = {}) {
+  const { data: result, error } = await db.functions.invoke(
+    "manage-teacher-accounts",
+    {
+      body: { action, ...extra }
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message || "Gagal menghubungi server.");
+  }
+
+  if (result?.error) {
+    throw new Error(result.error);
+  }
+
+  return result;
+}
+
+async function loadTeacherClasses() {
+  const { data, error } = await db
+    .from("school_classes")
+    .select("*")
+    .order("sort_order");
+
+  if (error) {
+    alert("Gagal memuat kelas: " + error.message);
+    return;
+  }
+
+  $("teacherClassId").innerHTML =
+    '<option value="">Pilih kelas</option>' +
+    data.map(c =>
+      `<option value="${c.id}">${esc(c.level)} · ${esc(c.class_name)}</option>`
+    ).join("");
+}
+
+async function refreshTeachers() {
+  try {
+    const result = await manageTeacherAccounts("list");
+
+    $("teacherRows").innerHTML = (result.teachers || []).map(t => `
+      <tr>
+        <td>${esc(t.email)}</td>
+        <td>${esc(t.school_classes?.level)} ${esc(t.school_classes?.class_name)}</td>
+        <td>${t.active ? "Aktif" : "Nonaktif"}</td>
+        <td>
+          <button type="button" class="secondary"
+            onclick="changeTeacherPassword('${t.user_id}')">
+            Ganti Password
+          </button>
+          <button type="button" class="secondary"
+            onclick="toggleTeacher('${t.user_id}', ${!t.active})">
+            ${t.active ? "Nonaktifkan" : "Aktifkan"}
+          </button>
+        </td>
+      </tr>
+    `).join("") || '<tr><td colspan="4">Belum ada akun wali kelas.</td></tr>';
+
+  } catch (error) {
+    alert("Gagal memuat akun wali kelas: " + error.message);
+  }
+}
+
+$("teacherForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const button = $("createTeacherBtn");
+  button.disabled = true;
+
+  try {
+    await manageTeacherAccounts("create", {
+      email: $("teacherEmail").value.trim(),
+      password: $("teacherPassword").value,
+      class_id: $("teacherClassId").value
+    });
+
+    alert("Akun wali kelas berhasil dibuat.");
+    $("teacherForm").reset();
+    await refreshTeachers();
+
+  } catch (error) {
+    alert("Gagal membuat akun: " + error.message);
+  }
+
+  button.disabled = false;
+});
+
+async function changeTeacherPassword(userId) {
+  const password = prompt("Masukkan password baru (minimal 8 karakter):");
+
+  if (!password) return;
+
+  if (password.length < 8) {
+    alert("Password minimal 8 karakter.");
+    return;
+  }
+
+  try {
+    await manageTeacherAccounts("set_password", {
+      user_id: userId,
+      password
+    });
+
+    alert("Password berhasil diganti.");
+
+  } catch (error) {
+    alert("Gagal mengganti password: " + error.message);
+  }
+}
+
+async function toggleTeacher(userId, active) {
+  const pertanyaan = active
+    ? "Aktifkan kembali akun wali kelas ini?"
+    : "Nonaktifkan akun wali kelas ini?";
+
+  if (!confirm(pertanyaan)) return;
+
+  try {
+    await manageTeacherAccounts("set_active", {
+      user_id: userId,
+      active
+    });
+
+    alert("Status akun berhasil diubah.");
+    await refreshTeachers();
+
+  } catch (error) {
+    alert("Gagal mengubah status: " + error.message);
+  }
+}
+
+$("refreshTeachers").onclick = refreshTeachers;
