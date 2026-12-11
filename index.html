@@ -144,6 +144,28 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 </div>
 <div class="card"><h3>Semua pendaftar</h3><div style="overflow:auto"><table><thead><tr><th>Nomor</th><th>Nama siswa</th><th>Orang tua/wali</th><th>Kelas</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
 </section>
-</main>
+<section id="monitorView" class="hidden" style="min-height:85vh;background:#10243a;color:white;padding:30px;border-radius:18px;text-align:center">
+  <h1 style="font-size:clamp(24px,4vw,42px)">INFORMASI ANTREAN PENGAMBILAN RAPOR</h1>
+  <h2 id="monitorClass" style="font-size:32px;color:#93c5fd">KELAS</h2>
+
+  <div style="margin:35px auto;padding:30px;background:#fff;color:#16324f;border-radius:20px;max-width:850px">
+    <div style="font-size:24px;font-weight:bold">NOMOR SEDANG DIPANGGIL</div>
+    <div id="monitorCurrent" style="font-size:clamp(80px,18vw,180px);font-weight:900;line-height:1.3">—</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div style="background:#1e3a5f;padding:25px;border-radius:16px">
+      <div style="font-size:22px">BERIKUTNYA</div>
+      <div id="monitorNext" style="font-size:clamp(40px,8vw,75px);font-weight:800">—</div>
+    </div>
+    <div style="background:#1e3a5f;padding:25px;border-radius:16px">
+      <div style="font-size:22px">MENUNGGU</div>
+      <div id="monitorWaiting" style="font-size:clamp(40px,8vw,75px);font-weight:800">0</div>
+    </div>
+  </div>
+
+  <p style="font-size:18px;margin-top:30px">Mohon menunggu hingga nomor antrean Anda dipanggil.</p>
+  <div id="monitorClock" style="font-size:18px;color:#bfdbfe"></div>
+</section></main>
 <script src="app.js"></script>
 </body></html>
