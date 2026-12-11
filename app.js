@@ -64,7 +64,14 @@ async function enter(s){
 profile=data;
 
  $("loginView").classList.add("hidden");$("registerView").classList.add("hidden");
- if(profile.role==="admin"){show("adminView");makeQr();await refreshAdmin();subscribe();}
+ if(profile.role==="admin"){
+  show("adminView");
+  makeQr();
+  await refreshAdmin();
+  await loadTeacherClasses();
+  await refreshTeachers();
+  subscribe();
+}
  else {show("staffView");$("staffTitle").textContent="Petugas · "+profile.school_classes.level+" "+profile.school_classes.class_name;$("staffSubtitle").textContent="Anda hanya dapat mengelola antrian kelas ini.";await refreshStaff();subscribe();}
 }
 function subscribe(){
