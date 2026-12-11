@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIRA — Antrian Pengambilan Rapor</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+:root{--navy:#16324f;--blue:#2563eb;--bg:#f3f6fa;--line:#dbe3ec;--muted:#64748b;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:#172033}
+header{background:var(--navy);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;margin:0}header small{opacity:.8}.wrap{max-width:1050px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 4px 16px #1e293b0a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-weight:650;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
+button{border:0;border-radius:9px;padding:11px 16px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:#e8eef7;color:#17324f}button.danger{background:#b91c1c}button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}.muted{color:var(--muted)}.big{font-size:48px;font-weight:800;color:var(--blue);letter-spacing:1px}
+.status{padding:5px 9px;border-radius:30px;background:#e0f2fe;color:#075985;font-size:12px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#qrcode{padding:12px;background:#fff;display:inline-block} .notice{padding:12px;background:#eff6ff;border-radius:10px;color:#1e40af}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.big{font-size:40px}}
+
+@media print {
+  @page {
+    size: 58mm auto;
+    margin: 3mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #ticket,
+  #ticket * {
+    visibility: visible !important;
+  }
+
+  #ticket {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 52mm;
+    margin: 0 !important;
+    padding: 4mm !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  #ticket .big {
+    font-size: 28pt !important;
+    color: black !important;
+  }
+
+  #ticket button {
+    display: none !important;
+  }
+}
+
+</style>
+</head>
+<body>
+<header><div><h1>SIRA · Antrian Pengambilan Rapor</h1><small>Satu sistem untuk seluruh jenjang sekolah</small></div><div id="topStatus">Pendaftaran wali murid</div></header>
+<main class="wrap">
+<section id="configWarning" class="card notice hidden">Konfigurasi Supabase belum diisi. Buka file <b>app.js</b> dan masukkan Project URL serta anon key dari proyek Supabase sekolah.</section>
+
+<section id="registerView" class="card">
+<h2>Formulir Pengambilan Rapor</h2><p class="muted">Isi data dengan benar. Setelah dikirim, nomor antrian akan muncul di layar.</p>
+<form id="registerForm">
+<label>Nama siswa</label><input id="studentName" required maxlength="100" placeholder="Nama lengkap siswa">
+<label>Nama orang tua / wali</label><input id="parentName" required maxlength="100" placeholder="Nama orang tua atau wali">
+<label>Jenjang dan kelas</label><select id="classId" required><option value="">Memuat daftar kelas...</option></select>
+<button type="submit" id="registerBtn">Ambil Nomor Antrian</button>
+</form><div id="ticket" class="hidden card" style="text-align:center"><div class="muted">NOMOR ANTRIAN ANDA</div><div class="big" id="ticketNumber"></div><div id="ticketClass"></div><p>Mohon simpan nomor ini dan tunggu panggilan wali kelas.</p><button class="secondary" onclick="window.print()">Cetak / Simpan</button></div>
+</section>
+
+<section id="loginView" class="card">
+<h2>Login Wali Kelas / Admin</h2><p class="muted">Area khusus petugas sekolah.</p>
+<form id="loginForm"><label>Email / username akun</label><input id="email" type="email" required placeholder="akun sekolah"><label>Password</label><input id="password" type="password" required><button>Masuk</button></form>
+<div id="loginError" class="muted"></div>
+</section>
+
+<section id="staffView" class="hidden">
+<div class="card row"><div><h2 id="staffTitle">Dashboard Petugas</h2><div class="muted" id="staffSubtitle"></div></div><button class="secondary" id="logoutBtn">Keluar</button></div>
+<div class="grid">
+<div class="card"><div class="muted">SEDANG DIPANGGIL</div><div class="big" id="currentNumber">—</div><div id="currentStudent" class="muted"></div><button id="repeatBtn" class="secondary">Panggil Ulang</button></div>
+<div class="card"><div class="muted">MENUNGGU DI KELAS INI</div><div class="big" id="waitingCount">0</div><button id="nextBtn">Panggil Berikutnya</button><button id="doneBtn" class="secondary">Tandai Selesai</button><button id="skipBtn" class="danger">Lewati</button></div>
+</div>
+<div class="card"><h3>Daftar antrian</h3><div style="overflow:auto"><table><thead><tr><th>Nomor</th><th>Nama siswa</th><th>Orang tua/wali</th><th>Status</th></tr></thead><tbody id="queueRows"></tbody></table></div></div>
+</section>
+
+<section id="adminView" class="hidden">
+<div class="card row"><div><h2>Dashboard Admin Sekolah</h2><div class="muted">Pantau seluruh kelas dan unduh data.</div></div><button class="secondary" id="adminLogout">Keluar</button></div>
+<div class="grid"><div class="card"><div class="muted">TOTAL PENDAFTAR</div><div class="big" id="totalCount">0</div></div><div class="card"><div class="muted">SUDAH DILAYANI</div><div class="big" id="servedCount">0</div></div><div class="card"><div class="muted">MASIH MENUNGGU</div><div class="big" id="pendingCount">0</div></div></div>
+<div class="card"><h3>QR Code pendaftaran</h3><p class="muted">Cetak QR ini dan tempel di area kedatangan. QR mengarah ke alamat halaman ini.</p><div id="qrcode"></div><p><button id="downloadCsv">Unduh Excel (CSV)</button> <button class="secondary" id="refreshAdmin">Perbarui data</button></p></div>
+<div class="card"><h3>Semua pendaftar</h3><div style="overflow:auto"><table><thead><tr><th>Nomor</th><th>Nama siswa</th><th>Orang tua/wali</th><th>Kelas</th><th>Status</th><th>Waktu</th></tr></thead><tbody id="adminRows"></tbody></table></div></div>
+</section>
+</main>
+<script src="app.js"></script>
+</body></html>
