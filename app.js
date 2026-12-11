@@ -128,7 +128,9 @@ async function manageTeacherAccounts(action, extra = {}) {
   let detail = error.message || "Gagal menghubungi server.";
   try {
     const responseBody = await error.context?.json();
-    if (responseBody?.error) detail = responseBody.error;
+    if (responseBody?.error) {
+  detail = responseBody.error + " | " + JSON.stringify(responseBody.detail);
+}
   } catch {}
   throw new Error(detail);
 }
